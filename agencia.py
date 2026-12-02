@@ -14,30 +14,97 @@ class Agencia:
         self.contas = {}    # número -> objeto Conta
 
     # ---------- clientes ----------
-    def cadastrar_cliente(self, nome, cpf):
-        cpf = validar_cpf(cpf)
-        if cpf is None:
-            return "Erro: CPF inválido."
-        if cpf in self.clientes:
-            return "Erro: CPF já cadastrado."
-        if nome.strip() == "":
-            return "Erro: nome vazio."
-        self.clientes[cpf] = Cliente(nome.strip(), cpf)
-        return "Cliente cadastrado com sucesso!"
+    agencias = {}
 
-    def buscar_cliente(self, cpf):
-        cpf = validar_cpf(cpf)
-        if cpf in self.clientes:
-            return self.clientes[cpf]
+
+def buscar_por_codigo(codigo):
+    codigo = codigo.strip()
+    if codigo in agencias:
+        return agencias[codigo]
+    return None
+
+
+def cadastrar(codigo, nome, endereco=""):
+    codigo = codigo.strip()
+    if codigo in agencias:
+        print("Erro: Já existe agência cadastrada com este código.")
         return None
 
-    def procurar_clientes(self, termo):
-        termo = termo.lower()
-        achados = []
-        for cli in self.clientes.values():
-            if termo in cli.cpf or termo in cli.nome.lower():
-                achados.append(cli)
-        return achados
+    agencia = {
+        "codigo": codigo,
+        "nome": nome.strip(),
+        "endereco": endereco.strip(),
+        "clientes": []
+    }
+    agencias[codigo] = agencia
+    return agencia
+
+
+def adicionar_cliente(codigo, cliente_ou_cpf):
+    # Equivale às duas versões do diagrama: adicionarCliente(cliente) e
+    # adicionarCliente(cpf). Aceita o dicionário do cliente ou o CPF.
+    na_agencia = buscar_por_codigo(codigo)
+    if not na_agencia:
+        return False
+
+    if isinstance(cliente_ou_cpf, dict):
+        cpf = cliente_ou_cpf["cpf"]
+    else:
+        cpf = cliente_ou_cpf
+
+    cliente = cliente.buscar_por_cpf(cpf)
+    if not cliente:
+        return False
+
+    if cliente["cpf"] in na_agencia["clientes"]:
+        return False
+
+    na_agencia["clientes"].append(cliente["cpf"])
+    return True
+
+
+def get_clientes(codigo):
+    na_agencia = buscar_por_codigo(codigo)
+    if not na_agencia:
+        return []
+
+    lista = []
+    for cpf in na_agencia["clientes"]:
+        cliente = cliente.buscar_por_cpf(cpf)
+        if cliente:
+            lista.append(cliente)
+    return lista
+
+
+def remover(codigo):
+    codigo = codigo.strip()
+    if codigo in agencias:
+        del agencias[codigo]
+        return True
+    return False
+
+
+def ordenar_por_nome():
+    lista = list(agencias.values())
+    for i in range(len(lista)):
+        for j in range(len(lista) - 1 - i):
+            if lista[j]["nome"].lower() > lista[j + 1]["nome"].lower():
+                lista[j], lista[j + 1] = lista[j + 1], lista[j]
+    return lista
+
+
+def normalizar(na_agencia):
+    # Completa agências salvas em versões antigas do banco.json
+    na_agencia.setdefault("endereco", "")
+    na_agencia.setdefault("clientes", [])
+    return na_agencia
+
+
+def descricao(agencia):
+    endereco = agencia.get("endereco") or "-"
+    quantidade = len(agencia.get("clientes", []))
+    return (f"Agência Código: {agencia['codigo']} | Nome: {agencia['nome']} | "
+            f"Endereço: {endereco} | Clientes: {quantidade}")
 
     # ---------- contas ----------
     def abrir_conta(self, cpf, tipo):
