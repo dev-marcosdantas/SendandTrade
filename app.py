@@ -4,7 +4,7 @@ from agencia import Agencia
 app = Flask(__name__)
 
 # Lê o JSON só uma vez, quando o servidor liga
-banco = Agencia("0001", "Central", "São Cristóvão/SE")
+banco = Agencia("0001", "", "")  # nome e endereço vêm do arquivo
 banco.carregar()
 
 mensagem = ""  # última mensagem mostrada na página

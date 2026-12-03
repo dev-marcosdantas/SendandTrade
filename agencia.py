@@ -2,13 +2,13 @@ import json
 import os
 from functools import reduce
 
-from cliente import Cliente, validar_cpf, limpar_cpf
+from cliente import Cliente, validar_cpf, limpar_cpf, formatar_cpf
 from conta import ContaCorrente, ContaPoupanca
 
-# o banco.json fica sempre na pasta do projeto,
+# o arquivo de dados fica sempre na pasta do projeto,
 # não importa de qual pasta o programa foi aberto
 PASTA = os.path.dirname(os.path.abspath(__file__))
-ARQUIVO = os.path.join(PASTA, "banco.json")
+ARQUIVO = os.path.join(PASTA, "dados_bancarios.json")
 
 
 class Agencia:
@@ -17,7 +17,7 @@ class Agencia:
         self.__nome = nome
         self.__endereco = endereco
         self.__clientes = []
-        self.__proximo_numero = 1  # número que a próxima conta vai receber
+        self.__proximo_numero = 10001  # base do número da próxima conta
 
     def get_numero(self):
         return self.__numero
@@ -93,8 +93,7 @@ class Agencia:
         if cli is None:
             return "Erro: cliente não encontrado."
 
-        numero = str(self.__proximo_numero)
-        self.__proximo_numero = self.__proximo_numero + 1
+        numero = self.gerar_numero_conta()
 
         if tipo == "Poupança":
             conta = ContaPoupanca(numero, cli, self)
@@ -102,6 +101,13 @@ class Agencia:
             conta = ContaCorrente(numero, cli, self)
         cli.adicionar_conta(conta)
         return f"Conta {conta.tipo()} nº {numero} aberta com sucesso!"
+
+    def gerar_numero_conta(self):
+        # no arquivo do professor o número é "10020-3":
+        # 5 dígitos, traço e um dígito que é o resto da divisão por 9
+        base = self.__proximo_numero
+        self.__proximo_numero = self.__proximo_numero + 1
+        return f"{base}-{base % 9}"
 
     def buscar_conta(self, numero):
         numero = str(numero).strip()
@@ -135,15 +141,16 @@ class Agencia:
             return "Saque realizado!"
         return "Erro: saldo insuficiente ou valor inválido."
 
-    def transferir(self, origem, destino, valor):
+    def transferir(self, origem, destino, valor, tipo_saida="TRANSFERENCIA_ENVIADA",
+                   tipo_entrada="TRANSFERENCIA_RECEBIDA"):
         conta_origem = self.buscar_conta(origem)
         conta_destino = self.buscar_conta(destino)
         if conta_origem is None or conta_destino is None:
             return "Erro: conta não encontrada."
         if conta_origem == conta_destino:
             return "Erro: origem e destino iguais."
-        if conta_origem.sacar(valor, f"Transferência para conta {conta_destino.get_numero()}"):
-            conta_destino.depositar(valor, f"Transferência da conta {conta_origem.get_numero()}")
+        if conta_origem.sacar(valor, tipo_saida):
+            conta_destino.depositar(valor, tipo_entrada)
             return "Transferência realizada!"
         return "Erro: saldo insuficiente ou valor inválido."
 
@@ -170,7 +177,7 @@ class Agencia:
         destino = self.buscar_conta_pix(chave)
         if destino is None:
             return "Erro: chave Pix não encontrada."
-        return self.transferir(origem, destino.get_numero(), valor)
+        return self.transferir(origem, destino.get_numero(), valor, "PIX_ENVIADO", "PIX_RECEBIDO")
 
     def cobrar_tarifas(self):
         for conta in self.todas_contas():
@@ -245,70 +252,107 @@ class Agencia:
         return self.montante_total() / len(contas)
 
     # ---------- JSON (só ao abrir e ao fechar) ----------
+    # O arquivo do professor é uma lista com várias agências.
+    # Como o sistema usa apenas 1 agência, pegamos só a que tem o nosso número
+    # e, ao salvar, trocamos só ela, sem apagar as outras.
+
+    def ler_arquivo(self, arquivo):
+        if not os.path.exists(arquivo):
+            return []
+        with open(arquivo, "r", encoding="utf-8") as arq:
+            return json.load(arq)
+
     def salvar(self, arquivo=ARQUIVO):
         lista_clientes = []
         for cli in self.__clientes:
+            lista_contas = []
+            for conta in cli.get_contas():
+                if isinstance(conta, ContaCorrente):
+                    tipo = "ContaCorrente"
+                else:
+                    tipo = "ContaPoupanca"
+                dados_conta = {
+                    "tipo": tipo,
+                    "numero": conta.get_numero(),
+                    "saldo": round(conta.get_saldo(), 2),
+                    "agencia": self.__numero
+                }
+                if isinstance(conta, ContaCorrente):
+                    dados_conta["limiteChequeEspecial"] = conta.get_limite()
+                    dados_conta["tarifaMensal"] = conta.get_tarifa()
+                    dados_conta["chavesPix"] = conta.get_chaves_pix()
+                else:
+                    dados_conta["taxaRendimento"] = conta.get_taxa()
+                dados_conta["transacoes"] = conta.get_transacoes()
+                lista_contas.append(dados_conta)
+
             lista_clientes.append({
                 "nome": cli.get_nome(),
-                "cpf": cli.get_cpf(),
+                "cpf": formatar_cpf(cli.get_cpf()),
                 "telefone": cli.get_telefone(),
-                "email": cli.get_email()
+                "email": cli.get_email(),
+                "contas": lista_contas
             })
 
-        lista_contas = []
-        for conta in self.todas_contas():
-            dados_conta = {
-                "numero": conta.get_numero(),
-                "tipo": conta.tipo(),
-                "cpf": conta.get_cliente().get_cpf(),
-                "saldo": conta.get_saldo(),
-                "extrato": conta.get_extrato()
-            }
-            if isinstance(conta, ContaCorrente):
-                dados_conta["chaves_pix"] = conta.get_chaves_pix()
-            lista_contas.append(dados_conta)
-
-        dados = {
-            "agencia": {"numero": self.__numero, "nome": self.__nome, "endereco": self.__endereco},
-            "proximo_numero": self.__proximo_numero,
-            "clientes": lista_clientes,
-            "contas": lista_contas
+        minha_agencia = {
+            "numero": self.__numero,
+            "nome": self.__nome,
+            "endereco": self.__endereco,
+            "clientes": lista_clientes
         }
+
+        # coloca a nossa agência no lugar dela na lista (ou no final, se não existir)
+        agencias = self.ler_arquivo(arquivo)
+        achou = False
+        for i in range(len(agencias)):
+            if agencias[i]["numero"] == self.__numero:
+                agencias[i] = minha_agencia
+                achou = True
+        if not achou:
+            agencias.append(minha_agencia)
+
         with open(arquivo, "w", encoding="utf-8") as arq:
-            json.dump(dados, arq, ensure_ascii=False, indent=4)
+            json.dump(agencias, arq, ensure_ascii=False, indent=2)
         print("Dados salvos em", arquivo)
 
     def carregar(self, arquivo=ARQUIVO):
-        if not os.path.exists(arquivo):
+        agencias = self.ler_arquivo(arquivo)
+        if len(agencias) == 0:
             print("Arquivo não encontrado. Começando do zero.")
             return
 
-        with open(arquivo, "r", encoding="utf-8") as arq:
-            dados = json.load(arq)
+        # o número das contas novas continua depois do maior número do arquivo inteiro
+        for ag in agencias:
+            for c in ag["clientes"]:
+                for ct in c["contas"]:
+                    base = int(ct["numero"].split("-")[0])
+                    if base >= self.__proximo_numero:
+                        self.__proximo_numero = base + 1
 
-        self.__numero = dados["agencia"]["numero"]
-        self.__nome = dados["agencia"]["nome"]
-        self.__endereco = dados["agencia"]["endereco"]
-        self.__proximo_numero = dados["proximo_numero"]
+        for ag in agencias:
+            if ag["numero"] == self.__numero:
+                self.__nome = ag["nome"]
+                self.__endereco = ag["endereco"]
 
-        for c in dados["clientes"]:
-            self.adicionar_cliente(Cliente(c["nome"], c["cpf"], c["telefone"], c["email"]))
+                for c in ag["clientes"]:
+                    cli = Cliente(c["nome"], limpar_cpf(c["cpf"]), c["telefone"], c["email"])
+                    self.adicionar_cliente(cli)
 
-        for c in dados["contas"]:
-            cli = self.buscar_cliente(c["cpf"])
-            if cli is None:
-                # evita o programa quebrar se o JSON estiver errado
-                print("Aviso: conta", c["numero"], "sem cliente, foi ignorada.")
-                continue
+                    for ct in c["contas"]:
+                        if ct["tipo"] == "ContaPoupanca":
+                            conta = ContaPoupanca(ct["numero"], cli, self, ct["saldo"],
+                                                  ct["taxaRendimento"])
+                        else:
+                            conta = ContaCorrente(ct["numero"], cli, self, ct["saldo"],
+                                                  ct["limiteChequeEspecial"], ct["tarifaMensal"])
+                            for chave in ct["chavesPix"]:
+                                conta.cadastrar_chave_pix(chave)
 
-            if c["tipo"] == "Poupança":
-                conta = ContaPoupanca(c["numero"], cli, self, c["saldo"])
-            else:
-                conta = ContaCorrente(c["numero"], cli, self, c["saldo"])
-                for chave in c.get("chaves_pix", []):
-                    conta.cadastrar_chave_pix(chave)
+                        for t in ct["transacoes"]:
+                            conta.registrar(t["tipo"], t["valor"], t["data"])
+                        cli.adicionar_conta(conta)
 
-            for linha in c["extrato"]:
-                conta.registrar(linha)
-            cli.adicionar_conta(conta)
-        print("Dados carregados de", arquivo)
+                print("Agência", self.__numero, "carregada de", arquivo)
+                return
+
+        print("Agência", self.__numero, "não está no arquivo. Começando do zero.")

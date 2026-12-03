@@ -16,7 +16,7 @@ def escolher_tipo():
 
 
 def exibir_menu():
-    banco = Agencia("0001", "Central", "São Cristóvão/SE")
+    banco = Agencia("0001", "", "")  # nome e endereço vêm do arquivo
     banco.carregar()  # JSON lido só aqui
 
     opcao = ""

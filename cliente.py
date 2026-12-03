@@ -3,6 +3,11 @@ def limpar_cpf(texto):
     return texto.strip().replace(".", "").replace("-", "")
 
 
+def formatar_cpf(cpf):
+    # "12345678909" vira "123.456.789-09" (é assim que está no arquivo do professor)
+    return cpf[0:3] + "." + cpf[3:6] + "." + cpf[6:9] + "-" + cpf[9:11]
+
+
 def validar_cpf(cpf):
     cpf = limpar_cpf(cpf)
     if len(cpf) != 11 or not cpf.isdigit():

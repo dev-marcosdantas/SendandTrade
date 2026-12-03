@@ -10,19 +10,21 @@ O código foi refeito seguindo o diagrama UML da etapa:
 - **Agencia** (`agencia.py`): número, nome, endereço e a lista de clientes. Só existe 1 agência, criada quando o programa abre.
 - **Cliente** (`cliente.py`): nome, CPF, telefone, email e a lista de contas. Dá para atualizar o cadastro, adicionar e remover conta.
 - **Conta** (`conta.py`) é **abstrata**: tem número, saldo, agência e o titular. O `sacar` é abstrato, então cada filha faz o seu.
-  - **ContaCorrente**: cheque especial de R$ 500, tarifa mensal de R$ 10, extrato e chaves Pix.
-  - **ContaPoupanca**: não fica negativa, rende 0,5% ao mês, tem projeção de rendimento e resgate total.
+  - **ContaCorrente**: cheque especial, tarifa mensal, extrato e chaves Pix. Cada conta tem o seu limite e a sua tarifa (as contas novas recebem R$ 500 e R$ 10).
+  - **ContaPoupanca**: não fica negativa, rende pela taxa da conta (0,5% ao mês nas novas), tem projeção de rendimento e resgate total.
 - **1 conta tem 1 cliente** e **1 cliente pode ter várias contas**. Não existe mais conta conjunta.
 - **Encapsulamento**: atributos privados (`-` no UML) com `__` e protegidos (`#` no UML) com `_`. O acesso é feito pelos métodos `get_...`.
 - **Correções**:
   - CPF agora é validado com os dígitos verificadores.
   - A busca encontra o cliente mesmo digitando o CPF com ponto e traço.
-  - O `banco.json` é lido e salvo sempre na pasta do projeto, de qualquer lugar que o programa seja aberto.
-  - Se o JSON tiver uma conta sem cliente, ela é ignorada em vez de travar o programa.
+  - O arquivo de dados é lido e salvo sempre na pasta do projeto, de qualquer lugar que o programa seja aberto.
   - Conta encerrada não tem o número reaproveitado.
   - O site roda com `debug=False`.
 - **Site com HTML + CSS + Python (Flask)**: agora tem todas as operações do terminal (antes era só visualização).
-- **JSON**: lido só quando o programa abre e salvo só quando fecha (opção 0 no terminal ou Ctrl+C no site).
+- **Dados (`dados_bancarios.json`, enviado pelo professor)**: lido só quando o programa abre e salvo só quando fecha (opção 0 no terminal ou Ctrl+C no site).
+  - O arquivo tem 15 agências. Como o sistema usa apenas 1, o programa carrega só a agência **0001 (Agência Centro)**. Ao salvar, troca só ela no arquivo e mantém as outras 14 como estavam.
+  - O formato do arquivo é mantido: CPF com ponto e traço, número da conta como `10020-3` (o dígito depois do traço é o resto da divisão por 9), e cada conta tem o próprio limite, tarifa ou taxa.
+  - As movimentações ficam na lista `transacoes` (tipo, valor e data), como no arquivo.
   - **Atenção**: não rode o terminal e o site ao mesmo tempo, porque o último a fechar sobrescreve o que o outro salvou. E feche sempre pelo 0 ou Ctrl+C, senão as alterações se perdem.
 
 ---

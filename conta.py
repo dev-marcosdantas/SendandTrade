@@ -1,4 +1,8 @@
 from abc import ABC, abstractmethod
+from datetime import date
+
+# tipos de transação que tiram dinheiro da conta (os outros colocam)
+SAIDAS = ["SAQUE", "PAGAMENTO", "PIX_ENVIADO", "TRANSFERENCIA_ENVIADA", "TARIFA"]
 
 
 class Conta(ABC):
@@ -10,7 +14,7 @@ class Conta(ABC):
         self._saldo = saldo
         self._agencia = agencia
         self._cliente = cliente  # cada conta tem apenas 1 cliente
-        self._extrato = []       # lista com as movimentações
+        self._transacoes = []    # cada uma é {"tipo": ..., "valor": ..., "data": ...}
 
     def get_numero(self):
         return self._numero
@@ -24,22 +28,24 @@ class Conta(ABC):
     def get_cliente(self):
         return self._cliente
 
-    def get_extrato(self):
-        return self._extrato
+    def get_transacoes(self):
+        return self._transacoes
 
-    def registrar(self, texto):
-        self._extrato.append(texto)
+    def registrar(self, tipo, valor, data=""):
+        if data == "":
+            data = date.today().isoformat()  # ex.: "2026-12-03"
+        self._transacoes.append({"tipo": tipo, "valor": valor, "data": data})
 
-    def depositar(self, valor, descricao="Depósito"):
+    def depositar(self, valor, tipo="DEPOSITO"):
         if valor <= 0:
             return False
         self._saldo = self._saldo + valor
-        self.registrar(f"{descricao}: +R$ {valor:.2f}")
+        self.registrar(tipo, valor)
         return True
 
     # cada tipo de conta saca de um jeito, então as filhas são obrigadas a escrever
     @abstractmethod
-    def sacar(self, valor, descricao="Saque"):
+    def sacar(self, valor, tipo="SAQUE"):
         pass
 
     @abstractmethod
@@ -70,26 +76,30 @@ class ContaCorrente(Conta):
     def tipo(self):
         return "Corrente"
 
-    def sacar(self, valor, descricao="Saque"):
+    def sacar(self, valor, tipo="SAQUE"):
         if valor <= 0:
             return False
         if valor > self._saldo + self.__limite_cheque_especial:
             return False
         self._saldo = self._saldo - valor
-        self.registrar(f"{descricao}: -R$ {valor:.2f}")
+        self.registrar(tipo, valor)
         return True
 
     def cobrar_tarifa_mensal(self):
         # a tarifa é cobrada mesmo que o saldo fique negativo
-        self._saldo = self._saldo - self.__tarifa_mensal
-        self.registrar(f"Tarifa mensal: -R$ {self.__tarifa_mensal:.2f}")
+        if self.__tarifa_mensal > 0:
+            self._saldo = self._saldo - self.__tarifa_mensal
+            self.registrar("TARIFA", self.__tarifa_mensal)
 
     def emitir_extrato(self):
         texto = f"Extrato da conta {self._numero} - {self._cliente.get_nome()}\n"
-        if len(self._extrato) == 0:
+        if len(self._transacoes) == 0:
             texto = texto + "  Nenhuma movimentação.\n"
-        for linha in self._extrato:
-            texto = texto + "  " + linha + "\n"
+        for t in self._transacoes:
+            sinal = "+"
+            if t["tipo"] in SAIDAS:
+                sinal = "-"
+            texto = texto + f"  {t['data']}  {t['tipo']}  {sinal}R$ {t['valor']:.2f}\n"
         texto = texto + f"Saldo atual: R$ {self._saldo:.2f}"
         texto = texto + f" (cheque especial: R$ {self.__limite_cheque_especial:.2f})"
         return texto
@@ -105,7 +115,7 @@ class ContaCorrente(Conta):
 class ContaPoupanca(Conta):
     def __init__(self, numero, cliente, agencia, saldo=0.0, taxa=0.005):
         super().__init__(numero, cliente, agencia, saldo)
-        self.__taxa_rendimento = taxa  # 0,5% ao mês
+        self.__taxa_rendimento = taxa  # 0,5% ao mês (no arquivo cada conta tem a sua)
 
     def get_taxa(self):
         return self.__taxa_rendimento
@@ -113,20 +123,20 @@ class ContaPoupanca(Conta):
     def tipo(self):
         return "Poupança"
 
-    def sacar(self, valor, descricao="Saque"):
+    def sacar(self, valor, tipo="SAQUE"):
         if valor <= 0:
             return False
         if valor > self._saldo:  # poupança não fica negativa
             return False
         self._saldo = self._saldo - valor
-        self.registrar(f"{descricao}: -R$ {valor:.2f}")
+        self.registrar(tipo, valor)
         return True
 
     def aplicar_rendimento(self):
         rendimento = round(self._saldo * self.__taxa_rendimento, 2)
         if rendimento > 0:
             self._saldo = self._saldo + rendimento
-            self.registrar(f"Rendimento: +R$ {rendimento:.2f}")
+            self.registrar("RENDIMENTO", rendimento)
 
     def consultar_projecao_rendimento(self, meses):
         # só calcula, não mexe no saldo
@@ -138,5 +148,5 @@ class ContaPoupanca(Conta):
     def resgate_total(self):
         valor = self._saldo
         if valor > 0:
-            self.sacar(valor, "Resgate total")
+            self.sacar(valor)
         return valor
