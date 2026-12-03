@@ -3,20 +3,27 @@ Projeto de simulação de operações bancárias em Python desenvolvido para a d
 
 ---
 
-### Registro de Desenvolvimento (17/11/2026)
-**DESENVOLVIDO POR MELL MASS**
+### Registro de Desenvolvimento (Etapa 5 - Classes e UML)
 
-### Resumo das modificações (etapa 5)
-Transformar todos os dicionários em classes
-Continuar no esquema HTML + CSS + Python
+O código foi refeito seguindo o diagrama UML da etapa:
 
-# Simplificações
-Apenas 1 agência
-1 Conta tem apenas 1 Cliente
-1 Cliente pode ter N contas
-Não existe mais conta conjunta
-2 Tipos de conta apenas: corrente e poupança -> Conta é abstrata
-PS: Json apenas será acessado ao iniciar a aplicação e quanto ela for fechada, ou seja, vamos diminuir a quantidade de interações de rotas
+- **Agencia** (`agencia.py`): número, nome, endereço e a lista de clientes. Só existe 1 agência, criada quando o programa abre.
+- **Cliente** (`cliente.py`): nome, CPF, telefone, email e a lista de contas. Dá para atualizar o cadastro, adicionar e remover conta.
+- **Conta** (`conta.py`) é **abstrata**: tem número, saldo, agência e o titular. O `sacar` é abstrato, então cada filha faz o seu.
+  - **ContaCorrente**: cheque especial de R$ 500, tarifa mensal de R$ 10, extrato e chaves Pix.
+  - **ContaPoupanca**: não fica negativa, rende 0,5% ao mês, tem projeção de rendimento e resgate total.
+- **1 conta tem 1 cliente** e **1 cliente pode ter várias contas**. Não existe mais conta conjunta.
+- **Encapsulamento**: atributos privados (`-` no UML) com `__` e protegidos (`#` no UML) com `_`. O acesso é feito pelos métodos `get_...`.
+- **Correções**:
+  - CPF agora é validado com os dígitos verificadores.
+  - A busca encontra o cliente mesmo digitando o CPF com ponto e traço.
+  - O `banco.json` é lido e salvo sempre na pasta do projeto, de qualquer lugar que o programa seja aberto.
+  - Se o JSON tiver uma conta sem cliente, ela é ignorada em vez de travar o programa.
+  - Conta encerrada não tem o número reaproveitado.
+  - O site roda com `debug=False`.
+- **Site com HTML + CSS + Python (Flask)**: agora tem todas as operações do terminal (antes era só visualização).
+- **JSON**: lido só quando o programa abre e salvo só quando fecha (opção 0 no terminal ou Ctrl+C no site).
+  - **Atenção**: não rode o terminal e o site ao mesmo tempo, porque o último a fechar sobrescreve o que o outro salvou. E feche sempre pelo 0 ou Ctrl+C, senão as alterações se perdem.
 
 ---
 
@@ -33,7 +40,7 @@ PS: Json apenas será acessado ao iniciar a aplicação e quanto ela for fechada
 - **Refatoração de Ordenações**: Atualização das funções de ordenação de contas, clientes e agências utilizando `sorted()` e chaves `lambda` em substituição a laços manuais.
 - **Criação da Interface Web (Dashboard)**:
   - Desenvolvimento da interface visual utilizando Flask (`app.py`), HTML5 (`templates/index.html`) e CSS3 (`static/style.css`) com o auxílio de ferramentas de IA para a estruturação do layout responsivo.
-  - A interface web opera em modo **somente leitura (visualização)** para exibição das métricas financeiras (total de clientes, contas, saldo total, saldo médio, maior/menor saldo e listagens). Qualquer alteração de dados (cadastros, depósitos, saques) é feita manualmente no VS Code executando o menu no terminal.
+  - Nesta etapa a interface web operava em modo **somente leitura (visualização)** para exibição das métricas financeiras (total de clientes, contas, saldo total, saldo médio, maior/menor saldo e listagens). Na Etapa 5 o site passou a fazer também as operações.
 
 ---
 
@@ -50,12 +57,21 @@ Se quiser rodar o menu interativo via terminal de texto:
 1. Abra o terminal na pasta do projeto.
 2. Execute o comando: `python main.py`
 
-#### 2. Executando o Modo Web (Dashboard no Navegador)
-Para visualizar o Dashboard com todas as métricas e relatórios gráficos:
+#### 2. Executando o Modo Web (Navegador)
+Para usar o sistema pelo navegador:
 1. Abra o terminal na pasta do projeto.
 2. Execute o servidor Web: `python app.py`
 3. O terminal exibirá o endereço local onde a aplicação está rodando.
 4. Abra o seu navegador (Chrome, Edge ou Firefox) e acesse o endereço: `http://127.0.0.1:5000`
+5. Para sair, aperte Ctrl+C no terminal (é aí que os dados são salvos).
+
+#### 3. Rodando os testes
+Na pasta do projeto:
+```
+python testes/teste_cliente.py
+python testes/teste_conta.py
+python testes/teste_json.py
+```
 
 ---
 

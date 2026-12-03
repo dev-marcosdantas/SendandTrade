@@ -1,9 +1,26 @@
 {
-    "agencia": {"codigo": "2808", "nome": "Central"},
+    "agencia": {
+        "numero": "2808",
+        "nome": "Central",
+        "endereco": "São Cristóvão/SE"
+    },
+    "proximo_numero": 2,
     "clientes": [
-        {"nome": "Mell", "cpf": "09985942108"}
+        {
+            "nome": "Mell",
+            "cpf": "09985942108",
+            "telefone": "",
+            "email": ""
+        }
     ],
     "contas": [
-        {"numero": 1, "tipo": "Corrente", "cpf": "09985942108", "saldo": 250.0}
+        {
+            "numero": "1",
+            "tipo": "Corrente",
+            "cpf": "09985942108",
+            "saldo": 250.0,
+            "extrato": [],
+            "chaves_pix": []
+        }
     ]
 }
