@@ -3,91 +3,146 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Send&Trade - Dashboard Financeiro</title>
+    <title>Send&Trade - Sistema Bancário</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <header>
-        <h1>🏛️ Send&Trade - Dashboard Financeiro</h1>
+        <h1>Send&Trade - Agência {{ banco.get_numero() }} ({{ banco.get_nome() }})</h1>
         <p>Universidade Federal de Sergipe (UFS) - Programação A</p>
     </header>
 
     <main class="container">
-        <!-- Dashboard / Métricas Principais -->
+        {% if mensagem %}
+        <div class="alert" style="background: #e2e8f0; padding: 12px; border-radius: 6px; margin-bottom: 20px; font-weight: bold;">
+            {{ mensagem }}
+        </div>
+        {% endif %}
+
+        <!-- Métricas Principais -->
         <section class="cards-grid">
             <div class="card">
-                <h3>👥 Clientes</h3>
-                <p class="number">{{ metrics.total_clientes }}</p>
+                <h3>Clientes</h3>
+                <p class="number">{{ banco.get_clientes()|length }}</p>
             </div>
             <div class="card">
-                <h3>💳 Contas Abertas</h3>
-                <p class="number">{{ metrics.total_contas }}</p>
+                <h3>Contas Abertas</h3>
+                <p class="number">{{ banco.todas_contas()|length }}</p>
             </div>
             <div class="card highlight">
-                <h3>💰 Saldo Total</h3>
-                <p class="number">R$ {{ "%.2f"|format(metrics.saldo_total) }}</p>
+                <h3>Saldo Total</h3>
+                <p class="number">R$ {{ "%.2f"|format(banco.montante_total()) }}</p>
             </div>
             <div class="card">
-                <h3>📈 Maior Saldo</h3>
-                <p class="number">R$ {{ "%.2f"|format(metrics.maior_saldo) }}</p>
+                <h3>Maior Saldo</h3>
+                <p class="number">R$ {{ "%.2f"|format(banco.maior_saldo()) }}</p>
             </div>
             <div class="card">
-                <h3>📉 Menor Saldo</h3>
-                <p class="number">R$ {{ "%.2f"|format(metrics.menor_saldo) }}</p>
+                <h3>Menor Saldo</h3>
+                <p class="number">R$ {{ "%.2f"|format(banco.menor_saldo()) }}</p>
             </div>
             <div class="card">
-                <h3>📊 Saldo Médio</h3>
-                <p class="number">R$ {{ "%.2f"|format(metrics.saldo_medio) }}</p>
+                <h3>Saldo Médio</h3>
+                <p class="number">R$ {{ "%.2f"|format(banco.saldo_medio()) }}</p>
             </div>
         </section>
 
-        <!-- Tabelas de Dados -->
+        <!-- Formulários de Operações -->
         <section class="tables-section">
             <div class="table-card">
-                <h2>🏢 Agências Cadastradas</h2>
-                <ul>
-                    {% for ag in agencias %}
-                        <li><strong>Código {{ ag.codigo }}</strong> - {{ ag.nome }}</li>
-                    {% else %}
-                        <li>Nenhuma agência cadastrada.</li>
-                    {% endfor %}
-                </ul>
+                <h2>Novo Cliente e Conta</h2>
+                <form action="/cliente" method="POST">
+                    <input type="text" name="nome" placeholder="Nome completo" required><br><br>
+                    <input type="text" name="cpf" placeholder="CPF (11 dígitos)" required><br><br>
+                    <input type="text" name="telefone" placeholder="Telefone"><br><br>
+                    <input type="email" name="email" placeholder="E-mail"><br><br>
+                    <select name="tipo">
+                        <option value="Corrente">Conta Corrente</option>
+                        <option value="Poupança">Conta Poupança</option>
+                    </select><br><br>
+                    <button type="submit">Cadastrar e Abrir Conta</button>
+                </form>
             </div>
 
             <div class="table-card">
-                <h2>👤 Clientes Cadastrados</h2>
-                <ul>
-                    {% for cli in clientes %}
-                        <li><strong>{{ cli.nome }}</strong> (CPF: {{ cli.cpf }})</li>
-                    {% else %}
-                        <li>Nenhum cliente cadastrado.</li>
-                    {% endfor %}
-                </ul>
+                <h2>Abrir Nova Conta (Cliente Existente)</h2>
+                <form action="/conta" method="POST">
+                    <input type="text" name="cpf" placeholder="CPF do cliente" required><br><br>
+                    <select name="tipo">
+                        <option value="Corrente">Conta Corrente</option>
+                        <option value="Poupança">Conta Poupança</option>
+                    </select><br><br>
+                    <button type="submit">Abrir Conta</button>
+                </form>
             </div>
+
+            <div class="table-card">
+                <h2>Depósito e Saque</h2>
+                <form action="/deposito" method="POST" style="margin-bottom: 15px;">
+                    <input type="number" name="numero" placeholder="Nº da Conta" required>
+                    <input type="text" name="valor" placeholder="Valor (R$)" required>
+                    <button type="submit">Depositar</button>
+                </form>
+                <form action="/saque" method="POST">
+                    <input type="number" name="numero" placeholder="Nº da Conta" required>
+                    <input type="text" name="valor" placeholder="Valor (R$)" required>
+                    <button type="submit">Sacar</button>
+                </form>
+            </div>
+
+            <div class="table-card">
+                <h2>Transferência e Rendimento</h2>
+                <form action="/transferencia" method="POST" style="margin-bottom: 15px;">
+                    <input type="number" name="origem" placeholder="Conta Origem" required>
+                    <input type="number" name="destino" placeholder="Conta Destino" required>
+                    <input type="text" name="valor" placeholder="Valor (R$)" required>
+                    <button type="submit">Transferir</button>
+                </form>
+                <form action="/render" method="POST">
+                    <button type="submit">Render Juros nas Poupanças (0,5%)</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Busca e Listagens -->
+        <section class="table-card full-width">
+            <h2>Clientes Cadastrados</h2>
+            <form action="/" method="GET" style="margin-bottom: 15px;">
+                <input type="text" name="busca" value="{{ busca }}" placeholder="Buscar por nome ou CPF...">
+                <button type="submit">Buscar</button>
+                {% if busca %}<a href="/">Limpar</a>{% endif %}
+            </form>
+            <ul>
+                {% for cli in clientes %}
+                    <li><strong>{{ cli.get_nome() }}</strong> (CPF: {{ cli.get_cpf() }}) — Contas: {{ cli.get_contas()|length }} | Saldo Total: R$ {{ "%.2f"|format(cli.saldo_total()) }}</li>
+                {% else %}
+                    <li>Nenhum cliente encontrado.</li>
+                {% endfor %}
+            </ul>
         </section>
 
         <section class="table-card full-width">
-            <h2>✅ Contas com Saldo Positivo (> R$ 0,00)</h2>
+            <h2>Todas as Contas</h2>
             <table>
                 <thead>
                     <tr>
                         <th>Nº Conta</th>
-                        <th>Agência</th>
                         <th>Tipo</th>
+                        <th>Titular</th>
                         <th>Saldo</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for c in contas_positivas %}
+                    {% for c in contas %}
                     <tr>
-                        <td>{{ c.numero }}</td>
-                        <td>{{ c.agencia }}</td>
-                        <td>{{ c.tipo }}</td>
-                        <td class="positive">R$ {{ "%.2f"|format(c.saldo) }}</td>
+                        <td>{{ c.get_numero() }}</td>
+                        <td>{{ c.tipo() }}</td>
+                        <td>{{ c.get_cliente().get_nome() }}</td>
+                        <td class="positive">R$ {{ "%.2f"|format(c.get_saldo()) }}</td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="4">Nenhuma conta com saldo positivo no momento.</td>
+                        <td colspan="4">Nenhuma conta cadastrada.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
