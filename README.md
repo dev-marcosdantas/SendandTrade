@@ -2,7 +2,51 @@
 Projeto de simulação de operações bancárias em Python desenvolvido para a disciplina de Programação A (PAC) na Universidade Federal de Sergipe (UFS).
 
 ---
+### Registro de Desenvolvimento (04/12/2026)
+**Desenvolvido por: Marcos Antônio Brito Dantas**
 
+#### Atualizações e Correções (Interface Web - Etapa 5):
+- **Atualização do Front-End (`templates/index.html`)**: Ajustei o template HTML para compatibilidade com a arquitetura orientada a objetos da Etapa 5. Antes o arquivo procurava dicionários e métricas antigas; agora ele consome diretamente o objeto `banco` e utiliza os métodos getters encapsulados das classes (`get_numero()`, `get_nome()`, `get_cpf()`, `get_contas()`, `get_cliente()`, `get_saldo()` e `tipo()`).
+- **Formulários Interativos no Navegador**: Adicionei os formulários de interação na página principal para permitir cadastrar clientes com abertura automática de conta, abrir novas contas para clientes existentes, realizar depósitos, saques, transferências entre contas, aplicar rendimento nas poupanças e buscar clientes por nome ou CPF.
+- **Correção de Atributos e Encapsulamento**: Corrigi o acesso aos dados das contas e titulares na tabela de listagem do navegador para respeitar o encapsulamento das classes `ContaCorrente` e `ContaPoupanca`.
+- **Documentação de Execução**: Adicionei o guia passo a passo de configuração do ambiente virtual, instalação do Flask e execução do sistema para Windows (CMD e PowerShell), Linux e macOS.
+
+---
+
+### Como Rodar o Projeto (Etapa 5 - Web e Terminal)
+
+O sistema exige apenas o Python 3 e a biblioteca **Flask** para rodar a interface web. Como sistemas modernos bloqueiam a instalação de pacotes direto no Python global, utilize um ambiente virtual (`.venv`) dentro da pasta do projeto.
+
+#### Passo a Passo (Prompt de Comando / CMD)
+Observacao: Esta explicacao foi feita com auxilio de IA, e o sistema esta funcionando normalmente mesmo assim.
+
+Passo a passo para rodar o projeto (criando a maquina virtual .venv):
+
+1. Windows (Prompt de Comando / CMD):
+   cd "C:\caminho\para\SendandTrade-main"
+   python -m venv .venv
+   .venv\Scripts\activate.bat
+   pip install flask
+   python app.py
+
+2. Windows (PowerShell):
+   cd "C:\caminho\para\SendandTrade-main"
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install flask
+   python app.py
+
+3. Linux (Ubuntu/Debian/Mint):
+   sudo apt update && sudo apt install python3 python3-pip python3-venv -y
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install flask
+   python app.py
+
+Acesso e salvamento:
+- Abrir http://127.0.0.1:5000 no navegador.
+- Usar Ctrl+C no terminal ao sair para salvar os dados em dados_bancarios.json.
+  
 ### Registro de Desenvolvimento (Etapa 5 - Classes e UML)
 
 O código foi refeito seguindo o diagrama UML da etapa:
