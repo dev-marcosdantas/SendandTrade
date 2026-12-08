@@ -12,3 +12,7 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+
+# gerados pelo programa
+static/graficos/
+testes/teste.json

@@ -1,4 +1,5 @@
 from agencia import Agencia
+from relatorio import Relatorio, PERIODOS
 
 
 def ler_valor(texto):
@@ -42,7 +43,8 @@ def exibir_menu():
         print("16 - Listar clientes")
         print("17 - Listar contas")
         print("18 - Relatório geral")
-        print("19 - Visualizar todas as agências (banco todo)")
+        print("19 - Listar agências do arquivo")
+        print("20 - Gráficos e tendência (Etapa 6)")
         print(" 0 - Sair e salvar")
         opcao = input("Opção: ").strip()
 
@@ -145,9 +147,31 @@ def exibir_menu():
             print(f"Menor saldo: R$ {banco.menor_saldo():.2f}")
 
         elif opcao == "19":
-            print("\n--- TODAS AS AGÊNCIAS DO BANCO ---")
-            for ag in banco.listar_todas_agencias():
-                print(f"Agência {ag['numero']} - {ag['nome']} | Endereço: {ag['endereco']} | Clientes: {len(ag['clientes'])}")
+            for ag in banco.listar_agencias():
+                print(f"Agência {ag['numero']} - {ag['nome']} | {ag['endereco']} | Clientes: {ag['clientes']}")
+
+        elif opcao == "20":
+            cpf = input("CPF do cliente (vazio = agência toda): ").strip()
+            periodo = input("Período em dias (30, 90, 180, 365 ou vazio = tudo): ").strip()
+            if periodo == "":
+                periodo = "0"
+
+            if not periodo.isdigit() or int(periodo) not in PERIODOS:
+                print("Erro: período inválido.")
+            elif cpf == "":
+                relatorio = Relatorio(banco.todas_contas(), banco.get_nome(), int(periodo))
+                for arquivo in relatorio.gerar_graficos():
+                    print("Gráfico salvo: static/graficos/" + arquivo)
+                print(relatorio.get_texto_tendencia())
+            else:
+                cli = banco.buscar_cliente(cpf)
+                if cli is None:
+                    print("Erro: cliente não encontrado.")
+                else:
+                    relatorio = Relatorio(cli.get_contas(), cli.get_nome(), int(periodo))
+                    for arquivo in relatorio.gerar_graficos():
+                        print("Gráfico salvo: static/graficos/" + arquivo)
+                    print(relatorio.get_texto_tendencia())
 
         elif opcao == "0":
             banco.salvar()  # JSON gravado só aqui

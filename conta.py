@@ -1,8 +1,6 @@
 from abc import ABC, abstractmethod
-from datetime import date
 
-# tipos de transação que tiram dinheiro da conta (os outros colocam)
-SAIDAS = ["SAQUE", "PAGAMENTO", "PIX_ENVIADO", "TRANSFERENCIA_ENVIADA", "TARIFA"]
+from transacao import Transacao
 
 
 class Conta(ABC):
@@ -14,7 +12,7 @@ class Conta(ABC):
         self._saldo = saldo
         self._agencia = agencia
         self._cliente = cliente  # cada conta tem apenas 1 cliente
-        self._transacoes = []    # cada uma é {"tipo": ..., "valor": ..., "data": ...}
+        self._transacoes = []    # lista de objetos Transacao
 
     def get_numero(self):
         return self._numero
@@ -32,9 +30,7 @@ class Conta(ABC):
         return self._transacoes
 
     def registrar(self, tipo, valor, data=""):
-        if data == "":
-            data = date.today().isoformat()  # ex.: "2026-12-03"
-        self._transacoes.append({"tipo": tipo, "valor": valor, "data": data})
+        self._transacoes.append(Transacao(tipo, valor, data))
 
     def depositar(self, valor, tipo="DEPOSITO"):
         if valor <= 0:
@@ -97,9 +93,9 @@ class ContaCorrente(Conta):
             texto = texto + "  Nenhuma movimentação.\n"
         for t in self._transacoes:
             sinal = "+"
-            if t["tipo"] in SAIDAS:
+            if t.eh_saida():
                 sinal = "-"
-            texto = texto + f"  {t['data']}  {t['tipo']}  {sinal}R$ {t['valor']:.2f}\n"
+            texto = texto + f"  {t.get_data()}  {t.get_tipo()}  {sinal}R$ {t.get_valor():.2f}\n"
         texto = texto + f"Saldo atual: R$ {self._saldo:.2f}"
         texto = texto + f" (cheque especial: R$ {self.__limite_cheque_especial:.2f})"
         return texto

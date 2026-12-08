@@ -3,6 +3,45 @@ Projeto de simulação de operações bancárias em Python desenvolvido para a d
 
 
 
+### Como rodar no VS Code
+
+1. Abra a pasta do projeto no VS Code (**Arquivo → Abrir Pasta**). Na barra lateral, o `main.py`, o `app.py` e o `dados_bancarios.json` precisam aparecer juntos.
+2. Abra o terminal (**Terminal → Novo Terminal**) e crie o ambiente virtual (só na primeira vez):
+   - Windows: `python -m venv .venv` e depois `.venv\Scripts\activate`
+   - Linux/macOS: `python3 -m venv .venv` e depois `source .venv/bin/activate`
+3. Instale as bibliotecas (só na primeira vez): `pip install -r requirements.txt`
+   - Opcional: `pip install statsmodels` (regressão linear igual ao exemplo do professor). Sem ele, o programa faz a mesma conta sozinho.
+4. Para usar:
+   - Terminal: `python main.py` (saia pela **opção 0** para salvar).
+   - Site: `python app.py` e abra `http://127.0.0.1:5000` (saia com **Ctrl+C** no terminal para salvar).
+   - Testes: `python testes/teste_cliente.py`, `python testes/teste_conta.py`, `python testes/teste_json.py` e `python testes/teste_relatorio.py`.
+
+Atenção: os dados só são salvos ao fechar o programa (opção 0 ou Ctrl+C). Não rode o terminal e o site ao mesmo tempo.
+
+---
+
+### Registro de Desenvolvimento (08/12/2026) - Etapa 6
+**Desenvolvido por: Mell Mass Ribeiro Melo**
+
+#### O que foi feito na Etapa 6 (Transações, JSON, Gráficos e Tendência):
+- **Classe `Transacao`** (`transacao.py`): criei a classe com tipo, valor e data. Agora cada conta guarda uma lista de objetos `Transacao` em vez de dicionários. A classe também diz se a transação é de saída (`eh_saida`) e vira dicionário na hora de salvar (`para_dict`).
+- **Carregar e salvar em JSON**: mantive o formato do `dados_bancarios.json` do professor (Agência → Clientes → Contas → Transações). O arquivo continua sendo lido só quando o programa abre e salvo só quando ele fecha.
+- **Classe `Relatorio`** (`relatorio.py`): coloquei os três gráficos pedidos dentro dela, usando o matplotlib:
+  - pizza, mostrando como o saldo do cliente se divide entre as contas dele (na agência toda, entre corrente e poupança);
+  - barras, com as entradas e as saídas de cada mês;
+  - linhas, com a evolução do saldo ao longo do tempo.
+  Dá para ver o histórico completo ou só os últimos 30, 90, 180 ou 365 dias.
+- **Regressão linear (extra)**: no gráfico de linhas aparece a reta de tendência, e o programa escreve se a tendência é positiva ou negativa e quanto o saldo sobe ou cai por dia. Usei o `statsmodels` como no exemplo do professor; se ele não estiver instalado, o programa faz a mesma conta pela fórmula dos mínimos quadrados.
+- **Onde ver**: no site, pela página `/graficos` (digita o CPF do cliente ou deixa vazio para a agência toda). No terminal, pela opção 20, que salva as imagens em `static/graficos`.
+- **Correções**:
+  - Voltei para o site os formulários de extrato, Pix, tarifa, projeção, resgate, encerrar conta e atualizar cadastro, que tinham sumido.
+  - Tirei a troca de agência pelo site, porque ela salvava e lia o JSON no meio do programa, e a regra é usar o arquivo só ao abrir e ao fechar. A lista das agências do arquivo continua aparecendo na página e na opção 19.
+  - A busca voltou a achar o cliente pelo CPF com ponto e traço, e agora também acha pelo número da conta.
+  - Refiz os testes: agora são 4 arquivos e 10 testes, incluindo `Transacao`, JSON e `Relatorio`.
+  - Voltei o `dados_bancarios.json` para o original, porque estava com movimentações de teste.
+
+---
+
 ### Registro de Desenvolvimento (08/12/2026)
 **Desenvolvido por: Marcos Antônio Brito Dantas**
 
@@ -22,40 +61,6 @@ Projeto de simulação de operações bancárias em Python desenvolvido para a d
 - **Documentação de Execução**: Adicionei o guia passo a passo de configuração do ambiente virtual, instalação do Flask e execução do sistema para Windows (CMD e PowerShell), Linux e macOS.
 
 ---
-
-### Como Rodar o Projeto (Etapa 5 - Web e Terminal)
-
-O sistema exige apenas o Python 3 e a biblioteca **Flask** para rodar a interface web. Como sistemas modernos bloqueiam a instalação de pacotes direto no Python global, utilize um ambiente virtual (`.venv`) dentro da pasta do projeto.
-
-#### Passo a Passo (Prompt de Comando / CMD)
-Observacao: Esta explicacao foi feita com auxilio de IA, e o sistema esta funcionando normalmente.
-
-Passo a passo para rodar o projeto (criando a maquina virtual .venv):
-
-1. Windows (Prompt de Comando / CMD):
-   cd "C:\caminho\para\SendandTrade-main"
-   python -m venv .venv
-   .venv\Scripts\activate.bat
-   pip install flask
-   python app.py
-
-2. Windows (PowerShell):
-   cd "C:\caminho\para\SendandTrade-main"
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   pip install flask
-   python app.py
-
-3. Linux (Ubuntu/Debian/Mint):
-   sudo apt update && sudo apt install python3 python3-pip python3-venv -y
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install flask
-   python app.py
-
-Acesso e salvamento:
-- Abrir http://127.0.0.1:5000 no navegador.
-- Usar Ctrl+C no terminal ao sair para salvar os dados em dados_bancarios.json.
 
 ### Registro de Desenvolvimento (Etapa 5 - Classes e UML)
 **Desenvolvido por: Mell Mass Ribeiro Melo**
@@ -97,37 +102,6 @@ O código foi refeito seguindo o diagrama UML da etapa:
 - **Criação da Interface Web (Dashboard)**:
   - Desenvolvimento da interface visual utilizando Flask (`app.py`), HTML5 (`templates/index.html`) e CSS3 (`static/style.css`) com o auxílio de ferramentas de IA para a estruturação do layout responsivo.
   - Nesta etapa a interface web operava em modo **somente leitura (visualização)** para exibição das métricas financeiras (total de clientes, contas, saldo total, saldo médio, maior/menor saldo e listagens). Na Etapa 5 o site passou a fazer também as operações.
-
----
-
-### Como Rodar o Projeto (Instruções para a Equipe)
-
-O projeto pode ser executado em dois modos: **Modo Terminal** ou **Modo Web (Dashboard)**.
-
-#### Pré-requisito Único
-Certifique-se de ter o Python instalado na sua máquina. Para rodar a interface Web, instale o Flask executando no terminal:
-`pip install flask`
-
-#### 1. Executando o Modo Terminal (Menu Tradicional)
-Se quiser rodar o menu interativo via terminal de texto:
-1. Abra o terminal na pasta do projeto.
-2. Execute o comando: `python main.py`
-
-#### 2. Executando o Modo Web (Navegador)
-Para usar o sistema pelo navegador:
-1. Abra o terminal na pasta do projeto.
-2. Execute o servidor Web: `python app.py`
-3. O terminal exibirá o endereço local onde a aplicação está rodando.
-4. Abra o seu navegador (Chrome, Edge ou Firefox) e acesse o endereço: `http://127.0.0.1:5000`
-5. Para sair, aperte Ctrl+C no terminal (é aí que os dados são salvos).
-
-#### 3. Rodando os testes
-Na pasta do projeto:
-```
-python testes/teste_cliente.py
-python testes/teste_conta.py
-python testes/teste_json.py
-```
 
 ---
 
