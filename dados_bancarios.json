@@ -5246,7 +5246,7 @@
           {
             "tipo": "ContaCorrente",
             "numero": "12883-4",
-            "saldo": 18472.71,
+            "saldo": 68472.71,
             "agencia": "0001",
             "limiteChequeEspecial": 2000.0,
             "tarifaMensal": 19.9,
@@ -5270,6 +5270,16 @@
                 "tipo": "PIX_ENVIADO",
                 "valor": 2638.02,
                 "data": "2026-11-05"
+              },
+              {
+                "tipo": "DEPOSITO",
+                "valor": 100000.0,
+                "data": "2026-12-07"
+              },
+              {
+                "tipo": "SAQUE",
+                "valor": 50000.0,
+                "data": "2026-12-07"
               }
             ]
           }

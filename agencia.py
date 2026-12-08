@@ -33,8 +33,6 @@ class Agencia:
 
     # ---------- clientes ----------
     def adicionar_cliente(self, cliente):
-        # No UML tem adicionarCliente(Cliente) e adicionarCliente(cpf).
-        # Python não tem sobrecarga igual Java, então o mesmo método aceita os dois.
         if isinstance(cliente, str):
             cliente = Cliente("(sem nome)", limpar_cpf(cliente))
         self.__clientes.append(cliente)
@@ -60,15 +58,17 @@ class Agencia:
         return None
 
     def procurar_clientes(self, termo):
-        termo_cpf = limpar_cpf(termo)  # assim acha "123.456" também
         termo = termo.strip().lower()
-        achados = []
+        resultado = []
         for cli in self.__clientes:
-            if termo_cpf != "" and termo_cpf in cli.get_cpf():
-                achados.append(cli)
-            elif termo in cli.get_nome().lower():
-                achados.append(cli)
-        return achados
+            if termo in cli.get_nome().lower() or termo in cli.get_cpf().lower():
+                resultado.append(cli)
+            else:
+                for c in cli.get_contas():
+                    if termo in c.get_numero().lower():
+                        resultado.append(cli)
+                        break
+        return resultado
 
     def atualizar_cliente(self, cpf, nome, telefone, email):
         cli = self.buscar_cliente(cpf)
@@ -81,7 +81,6 @@ class Agencia:
 
     # ---------- contas ----------
     def todas_contas(self):
-        # a agência guarda os clientes, e cada cliente guarda as suas contas
         contas = []
         for cli in self.__clientes:
             for conta in cli.get_contas():
@@ -103,8 +102,6 @@ class Agencia:
         return f"Conta {conta.tipo()} nº {numero} aberta com sucesso!"
 
     def gerar_numero_conta(self):
-        # no arquivo do professor o número é "10020-3":
-        # 5 dígitos, traço e um dígito que é o resto da divisão por 9
         base = self.__proximo_numero
         self.__proximo_numero = self.__proximo_numero + 1
         return f"{base}-{base % 9}"
@@ -218,7 +215,7 @@ class Agencia:
             return "Erro: conta não encontrada."
         if isinstance(conta, ContaCorrente):
             return conta.emitir_extrato()
-        return conta.descricao()  # no UML só a corrente emite extrato
+        return conta.descricao()
 
     # ---------- listagens (Etapa 4) ----------
     def clientes_ordenados(self):
@@ -252,17 +249,11 @@ class Agencia:
         return self.montante_total() / len(contas)
 
     # ---------- JSON (só ao abrir e ao fechar) ----------
-    # O arquivo do professor é uma lista com várias agências.
-    # Como o sistema usa apenas 1 agência, pegamos só a que tem o nosso número
-    # e, ao salvar, trocamos só ela, sem apagar as outras.
-
-    def ler_arquivo(self, arquivo):
-        if not os.path.exists(arquivo):
-            return []
-        with open(arquivo, "r", encoding="utf-8") as arq:
-            return json.load(arq)
-
     def salvar(self, arquivo=ARQUIVO):
+        if self.__numero == "TODAS":
+            return
+        with open(arquivo, "r", encoding="utf-8") as f:
+            agencias = json.load(f)
         lista_clientes = []
         for cli in self.__clientes:
             lista_contas = []
@@ -301,8 +292,6 @@ class Agencia:
             "clientes": lista_clientes
         }
 
-        # coloca a nossa agência no lugar dela na lista (ou no final, se não existir)
-        agencias = self.ler_arquivo(arquivo)
         achou = False
         for i in range(len(agencias)):
             if agencias[i]["numero"] == self.__numero:
@@ -316,18 +305,40 @@ class Agencia:
         print("Dados salvos em", arquivo)
 
     def carregar(self, arquivo=ARQUIVO):
-        agencias = self.ler_arquivo(arquivo)
+        self.__clientes = []
+        with open(arquivo, "r", encoding="utf-8") as f:
+            agencias = json.load(f)
         if len(agencias) == 0:
             print("Arquivo não encontrado. Começando do zero.")
             return
 
-        # o número das contas novas continua depois do maior número do arquivo inteiro
         for ag in agencias:
             for c in ag["clientes"]:
                 for ct in c["contas"]:
                     base = int(ct["numero"].split("-")[0])
                     if base >= self.__proximo_numero:
                         self.__proximo_numero = base + 1
+
+        # Se for "TODAS", carrega os clientes e contas de TODAS as agências juntas
+        if self.__numero == "TODAS":
+            self.__nome = "Todas as Agências (Banco Todo)"
+            self.__endereco = "Rede Nacional"
+            for ag in agencias:
+                for c in ag["clientes"]:
+                    cli = Cliente(c["nome"], limpar_cpf(c["cpf"]), c["telefone"], c["email"])
+                    self.adicionar_cliente(cli)
+                    for ct in c["contas"]:
+                        if ct["tipo"] == "ContaPoupanca":
+                            conta = ContaPoupanca(ct["numero"], cli, self, ct["saldo"], ct["taxaRendimento"])
+                        else:
+                            conta = ContaCorrente(ct["numero"], cli, self, ct["saldo"], ct["limiteChequeEspecial"], ct["tarifaMensal"])
+                            for chave in ct["chavesPix"]:
+                                conta.cadastrar_chave_pix(chave)
+                        for t in ct["transacoes"]:
+                            conta.registrar(t["tipo"], t["valor"], t["data"])
+                        cli.adicionar_conta(conta)
+            print("Todas as agências carregadas de", arquivo)
+            return
 
         for ag in agencias:
             if ag["numero"] == self.__numero:
@@ -356,3 +367,7 @@ class Agencia:
                 return
 
         print("Agência", self.__numero, "não está no arquivo. Começando do zero.")
+
+    def listar_todas_agencias(self, arquivo=ARQUIVO):
+        with open(arquivo, "r", encoding="utf-8") as f:
+            return json.load(f)

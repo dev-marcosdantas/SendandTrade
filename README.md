@@ -1,7 +1,17 @@
 # Banco-PA / Send&Trade
 Projeto de simulação de operações bancárias em Python desenvolvido para a disciplina de Programação A (PAC) na Universidade Federal de Sergipe (UFS).
 
----
+
+
+### Registro de Desenvolvimento (08/12/2026)
+**Desenvolvido por: Marcos Antônio Brito Dantas**
+
+#### Modificações de Hoje (Operações, Validação de Contas, Formatação e Compatibilidade Web - Etapa 5):
+- **Correção das Operações Bancárias**: Corrigi as falhas que impediam operações como depósitos, saques, transferências entre contas e aplicação de rendimento nas poupanças, ajustando a integração entre os formulários/rotas da interface web (`app.py` e `templates/index.html`) e os métodos/operações das classes e módulos de conta e agência (`conta.py` e `agencia.py`) para que as ações sejam executadas corretamente e atualizem os saldos e transações.
+- **Ajuste na Verificação de Contas e Titulares**: Corrigi os problemas na verificação e validação de contas e titulares durante consultas e operações, substituindo acessos diretos inconsistentes ou chaves/atributos antigos pelo uso dos getters e métodos das classes da Etapa 5 (`get_numero()`, `get_nome()`, `get_cpf()`, `get_contas()`, `get_cliente()`, `get_saldo()` e `tipo()`) nos trechos de exibição, busca e listagem em `templates/index.html` e na lógica de consulta das contas/titulares.
+- **Numeração de Conta em Formato de Texto**: Alterei a leitura, validação e tratamento do número da conta para aceitar texto/string em vez de apenas número inteiro puro, modificando os pontos de entrada e conferência do número da conta (nos formulários/rotas em `app.py` e `templates/index.html` e nas verificações de número de conta) para suportar a numeração no formato definido pelo professor (como `10020-3`).
+- **Padronização de Formatação no Padrão Brasileiro**: Ajustei a formatação de datas (`08/12/2026`), valores monetários (`R$`) e percentuais com vírgula (`0,5%`), além da organização visual dos textos, formulários e tabelas em `templates/index.html` e no registro do `README.md`, seguindo o padrão brasileiro.
+
 ### Registro de Desenvolvimento (04/12/2026)
 **Desenvolvido por: Marcos Antônio Brito Dantas**
 
@@ -18,7 +28,7 @@ Projeto de simulação de operações bancárias em Python desenvolvido para a d
 O sistema exige apenas o Python 3 e a biblioteca **Flask** para rodar a interface web. Como sistemas modernos bloqueiam a instalação de pacotes direto no Python global, utilize um ambiente virtual (`.venv`) dentro da pasta do projeto.
 
 #### Passo a Passo (Prompt de Comando / CMD)
-Observacao: Esta explicacao foi feita com auxilio de IA, e o sistema esta funcionando normalmente mesmo assim.
+Observacao: Esta explicacao foi feita com auxilio de IA, e o sistema esta funcionando normalmente.
 
 Passo a passo para rodar o projeto (criando a maquina virtual .venv):
 
@@ -46,9 +56,9 @@ Passo a passo para rodar o projeto (criando a maquina virtual .venv):
 Acesso e salvamento:
 - Abrir http://127.0.0.1:5000 no navegador.
 - Usar Ctrl+C no terminal ao sair para salvar os dados em dados_bancarios.json.
-  
-### Registro de Desenvolvimento (Etapa 5 - Classes e UML)
 
+### Registro de Desenvolvimento (Etapa 5 - Classes e UML)
+**Desenvolvido por: Mell Mass Ribeiro Melo**
 O código foi refeito seguindo o diagrama UML da etapa:
 
 - **Agencia** (`agencia.py`): número, nome, endereço e a lista de clientes. Só existe 1 agência, criada quando o programa abre.

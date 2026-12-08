@@ -42,6 +42,7 @@ def exibir_menu():
         print("16 - Listar clientes")
         print("17 - Listar contas")
         print("18 - Relatório geral")
+        print("19 - Visualizar todas as agências (banco todo)")
         print(" 0 - Sair e salvar")
         opcao = input("Opção: ").strip()
 
@@ -142,6 +143,11 @@ def exibir_menu():
             print(f"Saldo médio: R$ {banco.saldo_medio():.2f}")
             print(f"Maior saldo: R$ {banco.maior_saldo():.2f}")
             print(f"Menor saldo: R$ {banco.menor_saldo():.2f}")
+
+        elif opcao == "19":
+            print("\n--- TODAS AS AGÊNCIAS DO BANCO ---")
+            for ag in banco.listar_todas_agencias():
+                print(f"Agência {ag['numero']} - {ag['nome']} | Endereço: {ag['endereco']} | Clientes: {len(ag['clientes'])}")
 
         elif opcao == "0":
             banco.salvar()  # JSON gravado só aqui

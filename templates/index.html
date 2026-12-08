@@ -10,6 +10,21 @@
     <header>
         <h1>Send&Trade - Agência {{ banco.get_numero() }} ({{ banco.get_nome() }})</h1>
         <p>Universidade Federal de Sergipe (UFS) - Programação A</p>
+
+        <!-- Seletor de Agência no Topo -->
+        <form action="/trocar_agencia" method="POST" style="margin-top: 15px;">
+            <label for="agencia" style="font-weight: bold; margin-right: 8px;">Selecionar Agência:</label>
+            <select name="agencia" id="agencia" onchange="this.form.submit()" style="padding: 6px 12px; border-radius: 5px; border: none; font-weight: bold;">
+                <option value="TODAS" {% if banco.get_numero() == 'TODAS' %}selected{% endif %}>
+                    Todas as Agências (Banco Todo)
+                </option>
+                {% for ag in agencias %}
+                <option value="{{ ag.numero }}" {% if banco.get_numero() == ag.numero %}selected{% endif %}>
+                    Agência {{ ag.numero }} - {{ ag.nome }}
+                </option>
+                {% endfor %}
+            </select>
+        </form>
     </header>
 
     <main class="container">
@@ -23,31 +38,32 @@
         <section class="cards-grid">
             <div class="card">
                 <h3>Clientes</h3>
-                <p class="number">{{ banco.get_clientes()|length }}</p>
+                <p class="number">{{ resumo_geral.qtd_clientes }}</p>
             </div>
             <div class="card">
                 <h3>Contas Abertas</h3>
-                <p class="number">{{ banco.todas_contas()|length }}</p>
+                <p class="number">{{ resumo_geral.qtd_contas }}</p>
             </div>
             <div class="card highlight">
                 <h3>Saldo Total</h3>
-                <p class="number">R$ {{ "%.2f"|format(banco.montante_total()) }}</p>
+                <p class="number">R$ {{ resumo_geral.saldo_total|moeda }}</p>
             </div>
             <div class="card">
                 <h3>Maior Saldo</h3>
-                <p class="number">R$ {{ "%.2f"|format(banco.maior_saldo()) }}</p>
+                <p class="number">R$ {{ resumo_geral.maior_saldo|moeda }}</p>
             </div>
             <div class="card">
                 <h3>Menor Saldo</h3>
-                <p class="number">R$ {{ "%.2f"|format(banco.menor_saldo()) }}</p>
+                <p class="number">R$ {{ resumo_geral.menor_saldo|moeda }}</p>
             </div>
             <div class="card">
                 <h3>Saldo Médio</h3>
-                <p class="number">R$ {{ "%.2f"|format(banco.saldo_medio()) }}</p>
+                <p class="number">R$ {{ resumo_geral.saldo_medio|moeda }}</p>
             </div>
         </section>
 
-        <!-- Formulários de Operações -->
+        <!-- Formulários de Operações (ocultos quando estiver na visão geral do banco todo) -->
+        {% if banco.get_numero() != 'TODAS' %}
         <section class="tables-section">
             <div class="table-card">
                 <h2>Novo Cliente e Conta</h2>
@@ -79,12 +95,12 @@
             <div class="table-card">
                 <h2>Depósito e Saque</h2>
                 <form action="/deposito" method="POST" style="margin-bottom: 15px;">
-                    <input type="number" name="numero" placeholder="Nº da Conta" required>
+                    <input type="text" name="numero" placeholder="Nº da Conta" required>
                     <input type="text" name="valor" placeholder="Valor (R$)" required>
                     <button type="submit">Depositar</button>
                 </form>
                 <form action="/saque" method="POST">
-                    <input type="number" name="numero" placeholder="Nº da Conta" required>
+                    <input type="text" name="numero" placeholder="Nº da Conta" required>
                     <input type="text" name="valor" placeholder="Valor (R$)" required>
                     <button type="submit">Sacar</button>
                 </form>
@@ -93,8 +109,8 @@
             <div class="table-card">
                 <h2>Transferência e Rendimento</h2>
                 <form action="/transferencia" method="POST" style="margin-bottom: 15px;">
-                    <input type="number" name="origem" placeholder="Conta Origem" required>
-                    <input type="number" name="destino" placeholder="Conta Destino" required>
+                    <input type="text" name="origem" placeholder="Conta Origem" required>
+                    <input type="text" name="destino" placeholder="Conta Destino" required>
                     <input type="text" name="valor" placeholder="Valor (R$)" required>
                     <button type="submit">Transferir</button>
                 </form>
@@ -103,6 +119,7 @@
                 </form>
             </div>
         </section>
+        {% endif %}
 
         <!-- Busca e Listagens -->
         <section class="table-card full-width">
@@ -114,7 +131,7 @@
             </form>
             <ul>
                 {% for cli in clientes %}
-                    <li><strong>{{ cli.get_nome() }}</strong> (CPF: {{ cli.get_cpf() }}) — Contas: {{ cli.get_contas()|length }} | Saldo Total: R$ {{ "%.2f"|format(cli.saldo_total()) }}</li>
+                    <li><strong>{{ cli.get_nome() }}</strong> (CPF: {{ cli.get_cpf() }}) — Contas: {{ cli.get_contas()|length }} | Saldo Total: R$ {{ cli.saldo_total()|moeda }}</li>
                 {% else %}
                     <li>Nenhum cliente encontrado.</li>
                 {% endfor %}
@@ -138,7 +155,7 @@
                         <td>{{ c.get_numero() }}</td>
                         <td>{{ c.tipo() }}</td>
                         <td>{{ c.get_cliente().get_nome() }}</td>
-                        <td class="positive">R$ {{ "%.2f"|format(c.get_saldo()) }}</td>
+                        <td class="positive">R$ {{ c.get_saldo()|moeda }}</td>
                     </tr>
                     {% else %}
                     <tr>
